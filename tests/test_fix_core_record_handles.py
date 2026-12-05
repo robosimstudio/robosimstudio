@@ -60,7 +60,7 @@ class StackStepsTest(unittest.TestCase):
 
 
 class CaptureRestrictedContactsTest(unittest.TestCase):
-    def test_restricted_view_is_read_without_update(self) -> None:
+    def _env(self, step: int) -> SimpleNamespace:
         view = ContactView(
             geoms=np.array([[0, 1]], dtype=np.int32),
             impulses=np.array([[0.0, 0.0, 1.0]]),
@@ -76,15 +76,24 @@ class CaptureRestrictedContactsTest(unittest.TestCase):
             joint_target_q=np.zeros(2),
         )
         snap = SimpleNamespace(joint_q=np.zeros(2), joint_qd=np.zeros(2))
-        env = SimpleNamespace(
-            step_count=3,
-            sim_time=0.03,
+        return SimpleNamespace(
+            step_count=step,
+            sim_time=0.01 * step,
             last_context=context,
             pipeline=SimpleNamespace(snapshot=snap),
             model=SimpleNamespace(particle_count=0),
         )
+
+    def test_the_reset_step_records_no_contacts(self) -> None:
         rec = EpisodeRecorder(tempfile.mkdtemp(), RecordSpec(enabled=False), capture=CaptureSpec(enabled=True))
-        rec._record_capture(env)
+        rec._record_capture(self._env(0))
+        rec._record_capture(self._env(1))
+        self.assertEqual([row["step"] for row in rec._capture_contacts], [1])
+        self.assertEqual(len(rec._capture["step"]), 2)
+
+    def test_restricted_view_is_read_without_update(self) -> None:
+        rec = EpisodeRecorder(tempfile.mkdtemp(), RecordSpec(enabled=False), capture=CaptureSpec(enabled=True))
+        rec._record_capture(self._env(3))
         self.assertEqual(len(rec._capture_contacts), 1)
         pair = rec._capture_contacts[0]["pairs"][0]
         self.assertEqual((pair["shape_a"], pair["shape_b"]), (4, 5))
