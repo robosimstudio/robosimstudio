@@ -320,7 +320,9 @@ class EpisodeRecorder:
         # ``CaptureSpec.contacts`` is the switch: it was also an environment
         # variable while a bisect attributed peel's CUDA 700 to this snapshot
         # (it calls mujoco-warp's contact_force during film tearing).
-        if self.capture_spec.contacts and context.contacts is not None:
+        # Not at step 0: no collision pass runs between a reset and the first step, so the solver's
+        # contact buffer still holds the last simulated step's, the previous episode's or the warm-up's.
+        if self.capture_spec.contacts and context.contacts is not None and int(env.step_count) > 0:
             # A restricted :class:`ContactView` (a parked shape was in contact)
             # has no ``update``: it was cut from a probe the env already
             # refreshed for this step before building the context.
