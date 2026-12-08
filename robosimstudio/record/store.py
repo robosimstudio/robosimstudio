@@ -21,7 +21,7 @@ Layout::
         capture.npz                   raw state at canonical control steps
         events.jsonl                  episode point markers
         spans.jsonl                   graph tool begin/end step markers
-        contacts.jsonl                raw contact pairs at captured steps
+        contacts.jsonl                raw contact pairs at captured steps after step 0
         cameras/<camera>.mp4          one video per camera
         gap/                          a graph run's trace, when there was one
 
