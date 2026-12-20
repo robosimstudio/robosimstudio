@@ -366,6 +366,8 @@ class EntityStatic(WeldedFixture, Entity):
                 # approximation would erase the task.
                 import trimesh
 
+                from robosimstudio.scene.assets import mesh_texturing
+
                 mesh = trimesh.load(str(path), force="mesh")
                 visual_shape = builder.add_shape_mesh(
                     body=body,
@@ -373,6 +375,8 @@ class EntityStatic(WeldedFixture, Entity):
                     mesh=newton.Mesh(
                         np.asarray(mesh.vertices, dtype=np.float32),
                         np.asarray(mesh.faces, dtype=np.int32).reshape(-1),
+                        # Its UVs and AssetSpec.texture, as an object's mesh carries them: dropped, it drew flat.
+                        **mesh_texturing(self.spec.asset, mesh, label=f"static {self.spec.name!r}"),
                     ),
                     scale=(self.spec.asset.scale,) * 3,
                     label=self.spec.name,
