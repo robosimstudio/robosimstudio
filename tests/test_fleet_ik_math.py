@@ -28,6 +28,7 @@ import numpy as np
 
 from robosimstudio.core.math import quat_to_mat
 from robosimstudio.solvers.ik.fleet_dls import _quat_to_mats
+from robosimstudio.solvers.ik.fleet_fk import _rotate
 
 TIER = "fast"
 """Pure numpy. Gates every commit."""
@@ -91,6 +92,23 @@ class TestTheBatchedRotationIsTheScalarOne(unittest.TestCase):
         mat = _quat_to_mats(np.array([[0.0, 0.0, half, half]]))[0]
 
         np.testing.assert_allclose(mat @ np.array([1.0, 0.0, 0.0]), [0.0, 1.0, 0.0], atol=1e-12)
+
+    def test_fleet_tool_offset_rotation_normalizes_readback_quaternions(self):
+        """The fleet TCP offset must use the scalar FK's normalized rotation."""
+        quat = np.array([0.0, 0.0, np.sin(0.35), np.cos(0.35)]) * (1.0 + 1.0e-4)
+        offset = np.array([0.0, -0.044, 0.13])
+
+        got = _rotate(quat[None, :], offset)[0]
+        expected = quat_to_mat(quat) @ offset
+
+        np.testing.assert_allclose(got, expected, atol=1.0e-15)
+
+    def test_fleet_tool_offset_rotation_treats_a_zero_quaternion_as_identity(self):
+        offset = np.array([0.02, -0.04, 0.13])
+
+        got = _rotate(np.zeros((1, 4)), offset)[0]
+
+        np.testing.assert_array_equal(got, offset)
 
 
 if __name__ == "__main__":

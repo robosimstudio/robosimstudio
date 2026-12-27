@@ -153,6 +153,11 @@ class FleetArmFK:
 
 def _rotate(quat: np.ndarray, v: np.ndarray) -> np.ndarray:
     """``quat`` (xyzw, ``[n, 4]``) applied to one vector, per row."""
+    quat = np.asarray(quat, dtype=np.float64)
+    norm_sq = np.einsum("ij,ij->i", quat, quat)
+    valid = norm_sq >= 1.0e-12
+    quat = quat / np.sqrt(np.where(valid, norm_sq, 1.0))[:, None]
+    quat[~valid] = (0.0, 0.0, 0.0, 1.0)
     u, w = quat[:, :3], quat[:, 3:4]
     uv = u @ v
     return 2.0 * uv[:, None] * u + (w * w - np.einsum("ij,ij->i", u, u)[:, None]) * v + 2.0 * w * np.cross(u, v)
